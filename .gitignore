@@ -38,3 +38,6 @@ npm-debug.log*
 
 # Claude Code worktrees
 .claude/worktrees/
+
+.vercel
+.env*
