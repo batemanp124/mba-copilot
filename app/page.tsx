@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileText,
   FolderUp,
+  ListChecks,
   Menu,
   MessageSquarePlus,
   Send,
@@ -18,6 +19,7 @@ import { useDropzone, type DropEvent } from 'react-dropzone';
 import ReactMarkdown from 'react-markdown';
 import DocumentTree from './components/DocumentTree';
 import PasswordGate from './components/PasswordGate';
+import QuizModal from './components/QuizModal';
 import SetupDiagnostics from './components/SetupDiagnostics';
 import SettingsModal, { loadSettings } from './components/SettingsModal';
 import type {
@@ -139,6 +141,7 @@ export default function Home() {
   const [isResizing, setIsResizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsResult | null>(null);
   const [settings, setSettings] = useState<ChatSettings>(DEFAULT_SETTINGS);
   const [expandedSources, setExpandedSources] = useState<Set<number>>(new Set());
@@ -667,6 +670,9 @@ export default function Home() {
   ];
 
   const searchScope = scopeLabel(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
+  // The quiz covers the same ticked documents as a question (null: not loaded yet, [] none).
+  const quizScope = retrievalScope(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
+  const canQuiz = quizScope !== null && documents.length > 0 && quizScope?.length !== 0;
 
   const handleNewChat = () => {
     if (messages.length > 0 && !confirm('Start a new chat? Current conversation will be cleared.')) {
@@ -745,6 +751,16 @@ export default function Home() {
           settings={settings}
           onSave={setSettings}
         />
+
+        {/* Quiz: mounted only while open, so closing it forgets the quiz */}
+        {quizOpen && quizScope !== null && (
+          <QuizModal
+            scope={quizScope}
+            scopeLabel={searchScope}
+            settings={settings}
+            onClose={() => setQuizOpen(false)}
+          />
+        )}
 
         {/* Sidebar */}
         <aside
@@ -899,6 +915,19 @@ export default function Home() {
                 )}
               </div>
             </div>
+            <button
+              onClick={() => setQuizOpen(true)}
+              disabled={!canQuiz}
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-columbia-700 hover:bg-columbia-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title={
+                canQuiz
+                  ? `Quiz me on ${searchScope}`
+                  : 'Upload and tick a document to be quizzed on it'
+              }
+            >
+              <ListChecks className="w-5 h-5" />
+              <span className="hidden sm:inline">Quiz me</span>
+            </button>
             <button
               onClick={handleNewChat}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
